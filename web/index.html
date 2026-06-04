@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adnote Web - Szybki Transfer Notatek</title>
+    <!-- Google Fonts: Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Supabase JS -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- QRCode JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        bgMain: '#0F0F1A',
+                        bgCard: '#16162a',
+                        borderLight: 'rgba(255, 255, 255, 0.08)',
+                        accent: '#6C63FF',
+                        accentPink: '#FF6584',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0F0F1A;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(108, 99, 255, 0.1) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(255, 101, 132, 0.08) 0px, transparent 50%);
+            background-attachment: fixed;
+        }
+        .glass {
+            background: rgba(22, 22, 42, 0.65);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .glow-accent {
+            box-shadow: 0 0 25px rgba(108, 99, 255, 0.25);
+        }
+        .glow-pink {
+            box-shadow: 0 0 25px rgba(255, 101, 132, 0.2);
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(108, 99, 255, 0.3);
+            border-radius: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: rgba(108, 99, 255, 0.5);
+        }
+        /* Pulse Animation */
+        @keyframes pulse-glow {
+            0%, 100% { transform: scale(1); opacity: 0.9; box-shadow: 0 0 15px rgba(108, 99, 255, 0.2); }
+            50% { transform: scale(1.02); opacity: 1; box-shadow: 0 0 30px rgba(108, 99, 255, 0.4); }
+        }
+        .qr-pulse {
+            animation: pulse-glow 3s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="text-slate-100 min-h-screen flex flex-col font-sans">
+
+    <!-- Header -->
+    <header class="w-full max-w-7xl mx-auto px-6 py-6 flex justify-between items-center z-10">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-accent to-accentPink flex items-center justify-center shadow-lg shadow-accent/25">
+                <i data-lucide="notebook" class="w-6 h-6 text-white"></i>
+            </div>
+            <div>
+                <h1 class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-100 to-slate-400 bg-clip-text text-transparent">Adnote <span class="text-accent">Web</span></h1>
+                <p class="text-xs text-slate-400">Bezprzewodowy transfer notatek</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-4 text-xs text-slate-400">
+            <span class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900/60 border border-borderLight">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                Supabase Realtime Połączony
+            </span>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 w-full max-w-7xl mx-auto px-6 pb-12 flex flex-col lg:flex-row gap-8 items-stretch z-10">
+        
+        <!-- Left Side: Connection Box -->
+        <section class="w-full lg:w-[420px] flex flex-col gap-6">
+            <div class="glass rounded-3xl p-8 flex flex-col items-center text-center gap-6 relative overflow-hidden flex-1 justify-center">
+                <!-- Decorative background elements -->
+                <div class="absolute top-0 right-0 w-24 h-24 bg-accent/10 rounded-full blur-2xl pointer-events-none"></div>
+                <div class="absolute bottom-0 left-0 w-24 h-24 bg-accentPink/10 rounded-full blur-2xl pointer-events-none"></div>
+
+                <div>
+                    <h2 class="text-lg font-bold">Połącz z telefonem</h2>
+                    <p class="text-sm text-slate-400 mt-1 max-w-[280px]">Zeskanuj kod QR z aplikacji mobilnej lub wpisz kod ręcznie.</p>
+                </div>
+
+                <!-- QR Container Frame -->
+                <div class="p-4 bg-[#0a0a14] rounded-2xl border border-borderLight qr-pulse flex items-center justify-center">
+                    <div id="qrcode" class="bg-white p-2.5 rounded-xl"></div>
+                </div>
+
+                <!-- Manual Code Display -->
+                <div class="w-full">
+                    <p class="text-xs text-slate-500 uppercase tracking-widest font-semibold mb-2">Kod ręcznego parowania</p>
+                    <div class="flex items-center justify-center gap-2">
+                        <div id="session-code" class="text-3xl font-mono font-black text-transparent bg-gradient-to-r from-accent to-accentPink bg-clip-text tracking-widest">-----</div>
+                        <button onclick="copySessionCode()" class="p-2 hover:bg-white/5 rounded-lg text-slate-400 hover:text-white transition" title="Skopiuj kod">
+                            <i data-lucide="copy" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Separation -->
+                <div class="w-full border-t border-borderLight my-2"></div>
+
+                <!-- Step List -->
+                <div class="w-full flex flex-col gap-3 text-left">
+                    <div class="flex gap-3 items-start">
+                        <div class="w-6 h-6 rounded-lg bg-accent/20 border border-accent/30 text-accent flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">1</div>
+                        <p class="text-xs text-slate-300">Otwórz edytor dowolnej notatki w aplikacji Adnote na telefonie.</p>
+                    </div>
+                    <div class="flex gap-3 items-start">
+                        <div class="w-6 h-6 rounded-lg bg-accent/20 border border-accent/30 text-accent flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">2</div>
+                        <p class="text-xs text-slate-300">Kliknij przycisk <span class="text-accent font-semibold">"Wyślij na PC"</span> w górnym rogu.</p>
+                    </div>
+                    <div class="flex gap-3 items-start">
+                        <div class="w-6 h-6 rounded-lg bg-accent/20 border border-accent/30 text-accent flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">3</div>
+                        <p class="text-xs text-slate-300">Zeskanuj ten kod QR lub wpisz kod tekstowy w telefonie.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Side: Editor/Workspace Box -->
+        <section class="flex-1 flex flex-col">
+            <!-- Waiting State -->
+            <div id="waiting-screen" class="glass rounded-3xl p-12 flex-1 flex flex-col items-center justify-center text-center gap-6">
+                <div class="w-20 h-20 rounded-full bg-accent/5 border border-accent/15 flex items-center justify-center text-accent/40 relative">
+                    <i data-lucide="scan-line" class="w-10 h-10 animate-bounce"></i>
+                    <div class="absolute inset-0 rounded-full border-2 border-dashed border-accent/25 animate-spin" style="animation-duration: 15s;"></div>
+                </div>
+                <div>
+                    <h3 class="text-xl font-bold">Oczekiwanie na notatkę...</h3>
+                    <p class="text-sm text-slate-400 mt-1.5 max-w-sm">Połącz urządzenia, aby przesłać treść. Notatki nie są zapisywane na stałe w chmurze – transfer odbywa się bezpośrednio i bezpiecznie.</p>
+                </div>
+            </div>
+
+            <!-- Active Editor State (Hidden initially) -->
+            <div id="editor-screen" class="glass rounded-3xl p-8 flex-grow flex flex-col gap-6 hidden">
+                <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-4 border-b border-borderLight pb-5">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-accent/10 border border-accent/20 flex items-center justify-center text-accent">
+                            <i data-lucide="file-text" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <span class="text-xs text-emerald-400 font-semibold flex items-center gap-1">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                                Odebrano notatkę!
+                            </span>
+                            <h3 class="text-base font-bold text-slate-200" id="status-filename">Plik bez nazwy</h3>
+                        </div>
+                    </div>
+                    
+                    <!-- Actions -->
+                    <div class="flex items-center gap-2">
+                        <!-- Mode Toggle -->
+                        <div class="flex bg-slate-900/60 p-1 rounded-xl border border-borderLight mr-2">
+                            <button id="btn-raw" onclick="setMode('raw')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-accent text-white transition">Tekst</button>
+                            <button id="btn-md" onclick="setMode('md')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">Podgląd MD</button>
+                        </div>
+
+                        <!-- Copy Button -->
+                        <button onclick="copyToClipboard()" class="flex items-center gap-2 bg-accent hover:bg-accent/90 text-white px-4 py-2 rounded-xl text-xs font-bold transition shadow-lg shadow-accent/20">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Kopiuj
+                        </button>
+                        
+                        <!-- Download Menu -->
+                        <button onclick="downloadAs('txt')" class="p-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl border border-borderLight transition" title="Pobierz jako .txt">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                        </button>
+
+                        <button onclick="resetConnection()" class="p-2.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 rounded-xl border border-rose-500/25 transition ml-2" title="Połącz ponownie">
+                            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Editor Workspace -->
+                <div class="flex-1 flex flex-col gap-4">
+                    <input type="text" id="note-title" class="bg-transparent border-b border-borderLight pb-3 text-2xl font-bold tracking-tight outline-none focus:border-accent text-white placeholder-slate-600" placeholder="Tytuł notatki...">
+                    
+                    <!-- Raw Text Editor -->
+                    <div id="editor-raw-container" class="flex-1 flex flex-col">
+                        <textarea id="note-content" class="w-full flex-grow bg-slate-950/40 border border-borderLight rounded-2xl p-6 text-slate-200 outline-none focus:border-accent font-mono text-sm leading-relaxed custom-scrollbar resize-none" placeholder="Tutaj pojawi się treść notatki..."></textarea>
+                    </div>
+
+                    <!-- Markdown Render Container -->
+                    <div id="editor-md-container" class="flex-1 bg-slate-950/40 border border-borderLight rounded-2xl p-6 text-slate-200 overflow-y-auto custom-scrollbar prose prose-invert max-w-none hidden">
+                        <!-- Rendered text goes here -->
+                        <div id="note-markdown-view" class="text-sm leading-relaxed"></div>
+                    </div>
+                </div>
+
+                <!-- Footer with Stats -->
+                <div class="flex justify-between items-center text-xs text-slate-500 pt-2 border-t border-borderLight">
+                    <span id="char-count">Znaki: 0 | Słowa: 0</span>
+                    <span id="received-time">Odebrano: --:--:--</span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="fixed bottom-6 right-6 glass border border-emerald-500/30 text-slate-200 px-6 py-3.5 rounded-2xl shadow-xl flex items-center gap-3 translate-y-24 opacity-0 transition-all duration-300 z-50">
+        <div class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+            <i data-lucide="check" class="w-4 h-4"></i>
+        </div>
+        <span class="text-sm font-medium" id="toast-message">Skopiowano!</span>
+    </div>
+
+    <!-- Script Section -->
+    <script>
+        // Supabase Settings (Passed from user credentials)
+        const SUPABASE_URL = "https://vrgageckhlwqtvdcdoef.supabase.co";
+        const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZyZ2FnZWNraGx3cXR2ZGNkb2VmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA1NzgzODgsImV4cCI6MjA5NjE1NDM4OH0.5iwL1hTq-IoLP6BMAexFyMhmsyXHOH-VWJZXqvZxj9M";
+
+        let supabaseClient;
+        let sessionId = "";
+        let realtimeSubscription = null;
+        let currentMode = "raw"; // 'raw' or 'md'
+
+        // Generate Random Pairing Code
+        function generateSessionCode(length = 5) {
+            const characters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // No O, 0, I, 1 for easy typing
+            let result = '';
+            for (let i = 0; i < length; i++) {
+                result += characters.charAt(Math.floor(Math.random() * characters.length));
+            }
+            return result;
+        }
+
+        // Initialize Supabase & Create Channel
+        function initializeSession() {
+            sessionId = generateSessionCode();
+            document.getElementById('session-code').innerText = sessionId;
+
+            // Generate QR Code
+            const qrContainer = document.getElementById("qrcode");
+            qrContainer.innerHTML = ""; // Clear
+            const qrData = JSON.stringify({ action: "adnote_transfer", id: sessionId });
+            new QRCode(qrContainer, {
+                text: qrData,
+                width: 180,
+                height: 180,
+                colorDark : "#0a0a14",
+                colorLight : "#ffffff",
+                correctLevel : QRCode.CorrectLevel.H
+            });
+
+            // Initialize Client if not done
+            if (!supabaseClient) {
+                supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+            }
+
+            // Cleanup old subscription
+            if (realtimeSubscription) {
+                supabaseClient.removeChannel(realtimeSubscription);
+            }
+
+            // Subscribe to Postgres changes on transfers table
+            realtimeSubscription = supabaseClient
+                .channel('db-changes')
+                .on('postgres_changes', {
+                    event: 'INSERT',
+                    schema: 'public',
+                    table: 'transfers',
+                    filter: `session_id=eq.${sessionId}`
+                }, (payload) => {
+                    handleIncomingNote(payload.new);
+                })
+                .subscribe((status) => {
+                    console.log("Subscription status:", status);
+                });
+        }
+
+        // Handle Incoming Note Data
+        function handleIncomingNote(data) {
+            console.log("Note received:", data);
+            
+            // Switch views
+            document.getElementById('waiting-screen').classList.add('hidden');
+            document.getElementById('editor-screen').classList.remove('hidden');
+
+            // Populate inputs
+            const titleInput = document.getElementById('note-title');
+            const contentInput = document.getElementById('note-content');
+            
+            titleInput.value = data.title || "Notatka bez nazwy";
+            contentInput.value = data.content;
+            
+            document.getElementById('status-filename').innerText = data.title || "Notatka bez nazwy";
+
+            // Set timestamps
+            const now = new Date();
+            document.getElementById('received-time').innerText = `Odebrano: ${now.toLocaleTimeString()}`;
+
+            updateStats();
+            setMode('raw');
+            showToast("Odebrano notatkę z telefonu!");
+
+            // Play small confirmation sound if browser allows, or just animate
+            document.getElementById('editor-screen').classList.add('glow-accent');
+            setTimeout(() => {
+                document.getElementById('editor-screen').classList.remove('glow-accent');
+            }, 1000);
+
+            // Once received, we can delete the record from Supabase for privacy
+            deleteTransferRecord(data.session_id);
+        }
+
+        // Clean up database record immediately after receiving
+        async function deleteTransferRecord(id) {
+            try {
+                const { error } = await supabaseClient
+                    .from('transfers')
+                    .delete()
+                    .eq('session_id', id);
+                if (error) console.error("Error clearing transfer:", error);
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        // Mode Switching: Raw Text vs Markdown Preview
+        function setMode(mode) {
+            currentMode = mode;
+            const rawContainer = document.getElementById('editor-raw-container');
+            const mdContainer = document.getElementById('editor-md-container');
+            const btnRaw = document.getElementById('btn-raw');
+            const btnMd = document.getElementById('btn-md');
+
+            if (mode === 'raw') {
+                rawContainer.classList.remove('hidden');
+                mdContainer.classList.add('hidden');
+                btnRaw.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-accent text-white transition";
+                btnMd.className = "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition";
+            } else {
+                rawContainer.classList.add('hidden');
+                mdContainer.classList.remove('hidden');
+                btnRaw.className = "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition";
+                btnMd.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-accent text-white transition";
+                
+                // Parse markdown simple preview
+                renderMarkdownPreview();
+            }
+        }
+
+        // A basic Markdown parser for visual excellence
+        function renderMarkdownPreview() {
+            const content = document.getElementById('note-content').value;
+            const mdView = document.getElementById('note-markdown-view');
+            
+            // Simple conversions for headers, lists, code blocks
+            let html = content
+                .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") // sanitize
+                .replace(/^### (.*$)/gim, '<h4 class="text-base font-bold text-slate-200 mt-4 mb-2">$1</h4>')
+                .replace(/^## (.*$)/gim, '<h3 class="text-lg font-bold text-slate-200 mt-5 mb-2.5">$1</h3>')
+                .replace(/^# (.*$)/gim, '<h2 class="text-xl font-black text-slate-200 mt-6 mb-3">$1</h2>')
+                .replace(/^\* (.*$)/gim, '<li class="ml-4 list-disc text-slate-300 my-1">$1</li>')
+                .replace(/^- (.*$)/gim, '<li class="ml-4 list-disc text-slate-300 my-1">$1</li>')
+                .replace(/`(.*?)`/g, '<code class="bg-slate-900 px-1.5 py-0.5 rounded font-mono text-pink-400 text-xs">$1</code>')
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                .replace(/\n$/gim, '<br />')
+                .replace(/\n/g, '<br />');
+
+            mdView.innerHTML = html || "<span class='text-slate-600 italic'>Pusta zawartość</span>";
+        }
+
+        // Stats Counter
+        function updateStats() {
+            const content = document.getElementById('note-content').value;
+            const chars = content.length;
+            const words = content.trim() === "" ? 0 : content.trim().split(/\s+/).length;
+            document.getElementById('char-count').innerText = `Znaki: ${chars} | Słowa: ${words}`;
+        }
+
+        // Copy note contents
+        function copyToClipboard() {
+            const content = document.getElementById('note-content').value;
+            navigator.clipboard.writeText(content).then(() => {
+                showToast("Skopiowano treść do schowka!");
+            }).catch(err => {
+                console.error('Copy failed', err);
+            });
+        }
+
+        // Copy short pairing code
+        function copySessionCode() {
+            navigator.clipboard.writeText(sessionId).then(() => {
+                showToast("Skopiowano kod parowania!");
+            });
+        }
+
+        // Download Note as File
+        function downloadAs(format) {
+            const title = document.getElementById('note-title').value.trim() || "notatka";
+            const content = document.getElementById('note-content').value;
+            
+            const filename = `${title.toLowerCase().replace(/[^a-z0-9]/gi, '_')}.${format}`;
+            const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+            const link = document.createElement("a");
+            
+            link.href = URL.createObjectURL(blob);
+            link.download = filename;
+            link.click();
+            URL.revokeObjectURL(link.href);
+            
+            showToast(`Pobrano plik ${filename}!`);
+        }
+
+        // Reset and generate new code
+        function resetConnection() {
+            document.getElementById('waiting-screen').classList.remove('hidden');
+            document.getElementById('editor-screen').classList.add('hidden');
+            initializeSession();
+            showToast("Wygenerowano nowy kod!");
+        }
+
+        // Toast Messages
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').innerText = message;
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+            
+            setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+                toast.classList.remove('translate-y-0', 'opacity-100');
+            }, 3000);
+        }
+
+        // Load Event Listeners
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            initializeSession();
+
+            document.getElementById('note-content').addEventListener('input', updateStats);
+            document.getElementById('note-title').addEventListener('input', () => {
+                const titleVal = document.getElementById('note-title').value.trim();
+                document.getElementById('status-filename').innerText = titleVal || "Notatka bez nazwy";
+            });
+        });
+    </script>
+</body>
+</html>
